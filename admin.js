@@ -83,7 +83,7 @@ function render() {
     const low = l.premios.filter(p => p.active && !isEsg(p) && p.estoque !== null && p.estoque !== undefined && (+p.estoque - (+p.saidos || 0)) <= 3).length;
     const cn = campName(l.campanha_id);
     return `<tr>
-      <td><b>${esc(l.nome)}</b>${l.ativo ? '' : ' <span class="pill-s off">desativada</span>'}${l.edita_premios ? '<div class="mut">gerente edita prêmios</div>' : ''}</td>
+      <td><b>${esc(l.nome)}</b>${l.ativo ? '' : ' <span class="pill-s off">desativada</span>'}${l.edita_premios ? '<div class="mut">gerente edita prêmios</div>' : ''}${[l.mostra_mascote === false ? 'sem mascote' : '', l.mostra_propaganda === false ? 'sem vídeo' : ''].filter(Boolean).map(t => `<div class="mut">${t}</div>`).join('')}</td>
       <td><a href="/${esc(l.slug)}" target="_blank" rel="noopener">${esc(location.host)}/${esc(l.slug)}</a></td>
       <td>${cn ? esc(cn) : '<span class="pill-s off">sem campanha</span>'}</td>
       <td>${l.giros_hoje}</td><td>${l.giros_campanha}</td>
@@ -122,6 +122,7 @@ function openLoja(l) {
   $('#lPin').value = ''; $('#lPin').placeholder = l ? 'Deixe vazio para manter' : 'Senha inicial do gerente';
   $('#lPinHint').textContent = l ? 'Preencha só se quiser trocar a senha do gerente.' : 'De 4 a 20 caracteres: letras, números ou hífen.';
   $('#lEdita').checked = l ? l.edita_premios : false; $('#lAtivo').checked = l ? l.ativo : true;
+  $('#lMascote').checked = l ? l.mostra_mascote !== false : true; $('#lPropaganda').checked = l ? l.mostra_propaganda !== false : true;
   showUrl(); open('#dlgLoja'); setTimeout(() => $('#lNome').focus(), 60);
 }
 $('#newLoja').addEventListener('click', () => openLoja(null));
@@ -129,7 +130,8 @@ $('#formLoja').addEventListener('submit', async e => {
   e.preventDefault();
   const b = $('#formLoja .btn-y'); b.disabled = true;
   const body = { id: editLoja ? editLoja.id : null, nome: $('#lNome').value.trim(), slug: $('#lSlug').value.replace(/-+$/, ''), whatsapp: $('#lWa').value,
-    campanha_id: $('#lCamp').value || null, pin: $('#lPin').value.trim().toUpperCase(), edita_premios: $('#lEdita').checked, ativo: $('#lAtivo').checked };
+    campanha_id: $('#lCamp').value || null, pin: $('#lPin').value.trim().toUpperCase(), edita_premios: $('#lEdita').checked, ativo: $('#lAtivo').checked,
+    mostra_mascote: $('#lMascote').checked, mostra_propaganda: $('#lPropaganda').checked };
   let r = null; try { r = await rpc('rede_m_save_loja', { p_pin: PIN, p_loja: body }); } catch (err) { b.disabled = false; return offline(); }
   b.disabled = false;
   if (r && r.ok) { close($('#dlgLoja')); toast(editLoja ? 'Loja atualizada.' : 'Loja criada! Endereço do totem: ' + location.host + '/' + body.slug); load(); }

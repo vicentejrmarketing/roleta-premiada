@@ -37,6 +37,10 @@ td a:hover{text-decoration:underline}
 .lojas-chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:12px;max-height:340px;overflow:auto}
 .lojas-chk label{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
 .lojas-chk input{accent-color:#FFD400;width:18px;height:18px}
+.campos-chk{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.campos-chk label{display:flex;gap:9px;align-items:center;padding:10px 14px;border:1px solid var(--line2);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
+.campos-chk label:has(input:checked){border-color:var(--y);color:#fff}
+.campos-chk input{accent-color:#FFD400;width:18px;height:18px}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
 .filters .fld{min-width:160px}
 .est-info{font-size:11px;color:var(--faint);margin-top:4px;white-space:nowrap}.est-info b{color:#ff7a7a}
@@ -120,7 +124,7 @@ td a:hover{text-decoration:underline}
       </div>
       <p class="mut" id="leadCount" style="margin-bottom:8px"></p>
       <div class="table-scroll"><table>
-        <thead><tr><th>Data</th><th>Loja</th><th>Nome</th><th>WhatsApp</th><th>Prêmio</th><th>Código</th><th>Ofertas</th></tr></thead>
+        <thead><tr><th>Data</th><th>Loja</th><th>Nome</th><th>WhatsApp</th><th>CPF</th><th>Cidade</th><th>Prêmio</th><th>Código</th><th>Ofertas</th></tr></thead>
         <tbody id="leadRows"></tbody>
       </table></div>
     </div>
@@ -159,6 +163,14 @@ td a:hover{text-decoration:underline}
     <div class="fld"><label>Permissões</label>
       <div class="chk" style="margin-top:6px"><label class="sw"><input type="checkbox" id="lEdita"><span></span></label>Gerente pode editar os prêmios</div>
       <div class="chk" style="margin-top:10px"><label class="sw"><input type="checkbox" id="lAtivo" checked><span></span></label>Roleta ativa</div></div>
+    <div class="fld full"><label>O que o cliente preenche para girar</label>
+      <div class="campos-chk">
+        <label><input type="checkbox" data-campo="nome"> Nome</label>
+        <label><input type="checkbox" data-campo="telefone"> Telefone (WhatsApp)</label>
+        <label><input type="checkbox" data-campo="cpf"> CPF</label>
+        <label><input type="checkbox" data-campo="cidade"> Cidade</label>
+      </div>
+      <small>Marque pelo menos Telefone ou CPF: é por eles que a roleta impede a mesma pessoa de girar duas vezes. O CPF é conferido (dígitos verificadores) antes do giro.</small></div>
     <div class="fld full"><label>Na tela da roleta</label>
       <div class="chk" style="margin-top:6px"><label class="sw"><input type="checkbox" id="lMascote" checked><span></span></label>Mostrar mascote animado</div>
       <div class="chk" style="margin-top:10px"><label class="sw"><input type="checkbox" id="lPropaganda" checked><span></span></label>Mostrar vídeo de propaganda (tela cheia, a cada 5 minutos)</div>
@@ -210,6 +222,6 @@ td a:hover{text-decoration:underline}
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script src="/admin.js?v=4"></script>
+<script src="/admin.js?v=5"></script>
 </body>
 </html>

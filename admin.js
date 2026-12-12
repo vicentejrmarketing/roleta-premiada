@@ -12,7 +12,7 @@ const ERR = {
   pin: 'Sua sessão expirou. Entre de novo.', senha: 'E-mail ou senha incorretos.', curta: 'A nova senha precisa ter pelo menos 8 caracteres.', bloqueado: 'Muitas tentativas erradas. Aguarde 15 minutos.',
   premios: 'Cada lista precisa ter de 2 a 16 prêmios.', formato: 'Senha inválida: use de 4 a 20 caracteres (letras, números ou hífen). A senha mestra precisa de 6.',
   slug: 'Endereço inválido: use letras minúsculas, números e hífen (ex.: colombo-centro).', slug_usado: 'Já existe uma loja com esse endereço.',
-  nome: 'Preencha o nome.', campanha: 'Esta loja ainda não tem campanha. Escolha uma campanha para ela primeiro.',
+  campos: 'Marque pelo menos Telefone ou CPF no que o cliente preenche para girar.', nome: 'Preencha o nome.', campanha: 'Esta loja ainda não tem campanha. Escolha uma campanha para ela primeiro.',
   arquivo: 'Formato de arquivo não aceito.', tamanho: 'Arquivo grande demais.', loja: 'Loja não encontrada.'
 };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -30,6 +30,7 @@ const SITE = location.origin;
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('pt-BR') : '';
 const fmtDT = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 const LIM = { rede: '1 por WhatsApp na rede', loja: '1 por WhatsApp por loja', livre: 'Sem limite' };
+const fmtCpf = v => String(v || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
 const isEsg = p => p.estoque !== null && p.estoque !== undefined && (+p.saidos || 0) >= +p.estoque;
 
 /* ---------- login ---------- */
@@ -83,7 +84,7 @@ function render() {
     const low = l.premios.filter(p => p.active && !isEsg(p) && p.estoque !== null && p.estoque !== undefined && (+p.estoque - (+p.saidos || 0)) <= 3).length;
     const cn = campName(l.campanha_id);
     return `<tr>
-      <td><b>${esc(l.nome)}</b>${l.ativo ? '' : ' <span class="pill-s off">desativada</span>'}${l.edita_premios ? '<div class="mut">gerente edita prêmios</div>' : ''}${[l.mostra_mascote === false ? 'sem mascote' : '', l.mostra_propaganda === false ? 'sem vídeo' : ''].filter(Boolean).map(t => `<div class="mut">${t}</div>`).join('')}</td>
+      <td><b>${esc(l.nome)}</b>${l.ativo ? '' : ' <span class="pill-s off">desativada</span>'}${l.edita_premios ? '<div class="mut">gerente edita prêmios</div>' : ''}${`<div class="mut">pede: ${(l.campos || ['nome', 'telefone']).map(c => ({ nome: 'nome', telefone: 'telefone', cpf: 'CPF', cidade: 'cidade' }[c])).join(', ')}</div>`}${[l.mostra_mascote === false ? 'sem mascote' : '', l.mostra_propaganda === false ? 'sem vídeo' : ''].filter(Boolean).map(t => `<div class="mut">${t}</div>`).join('')}</td>
       <td><a href="/${esc(l.slug)}" target="_blank" rel="noopener">${esc(location.host)}/${esc(l.slug)}</a></td>
       <td>${cn ? esc(cn) : '<span class="pill-s off">sem campanha</span>'}</td>
       <td>${l.giros_hoje}</td><td>${l.giros_campanha}</td>
@@ -122,6 +123,8 @@ function openLoja(l) {
   $('#lPin').value = ''; $('#lPin').placeholder = l ? 'Deixe vazio para manter' : 'Senha inicial do gerente';
   $('#lPinHint').textContent = l ? 'Preencha só se quiser trocar a senha do gerente.' : 'De 4 a 20 caracteres: letras, números ou hífen.';
   $('#lEdita').checked = l ? l.edita_premios : false; $('#lAtivo').checked = l ? l.ativo : true;
+  const campos = l && Array.isArray(l.campos) ? l.campos : ['nome', 'telefone'];
+  $$('[data-campo]').forEach(i => { i.checked = campos.includes(i.dataset.campo); });
   $('#lMascote').checked = l ? l.mostra_mascote !== false : true; $('#lPropaganda').checked = l ? l.mostra_propaganda !== false : true;
   showUrl(); open('#dlgLoja'); setTimeout(() => $('#lNome').focus(), 60);
 }
@@ -131,7 +134,9 @@ $('#formLoja').addEventListener('submit', async e => {
   const b = $('#formLoja .btn-y'); b.disabled = true;
   const body = { id: editLoja ? editLoja.id : null, nome: $('#lNome').value.trim(), slug: $('#lSlug').value.replace(/-+$/, ''), whatsapp: $('#lWa').value,
     campanha_id: $('#lCamp').value || null, pin: $('#lPin').value.trim().toUpperCase(), edita_premios: $('#lEdita').checked, ativo: $('#lAtivo').checked,
-    mostra_mascote: $('#lMascote').checked, mostra_propaganda: $('#lPropaganda').checked };
+    mostra_mascote: $('#lMascote').checked, mostra_propaganda: $('#lPropaganda').checked,
+    campos: $$('[data-campo]').filter(i => i.checked).map(i => i.dataset.campo) };
+  if (!body.campos.includes('telefone') && !body.campos.includes('cpf')) { b.disabled = false; return toast(ERR.campos); }
   let r = null; try { r = await rpc('rede_m_save_loja', { p_pin: PIN, p_loja: body }); } catch (err) { b.disabled = false; return offline(); }
   b.disabled = false;
   if (r && r.ok) { close($('#dlgLoja')); toast(editLoja ? 'Loja atualizada.' : 'Loja criada! Endereço do totem: ' + location.host + '/' + body.slug); load(); }
@@ -254,14 +259,14 @@ async function loadLeads() {
   if (!r || !Array.isArray(r.rows)) { $('#leadCount').textContent = ''; return fail(r); }
   LEADS = r.rows;
   $('#leadCount').textContent = LEADS.length + ' giro' + (LEADS.length === 1 ? '' : 's') + (LEADS.length >= 20000 ? ' (mostrando os 20.000 mais recentes; use os filtros)' : '');
-  $('#leadRows').innerHTML = LEADS.slice(0, 1000).map(p => `<tr><td class="mut">${fmtDT(p.date)}</td><td>${esc(p.loja)}</td><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td><span class="pill-s">${esc(p.prize)}</span></td><td style="font-weight:800;letter-spacing:.06em">${esc(p.code)}</td><td>${p.optin ? 'Sim' : 'Não'}</td></tr>`).join('')
-    + (LEADS.length > 1000 ? `<tr><td colspan="7" class="mut">Mostrando 1.000 de ${LEADS.length}. A planilha baixada tem todos.</td></tr>` : '')
-    || `<tr><td colspan="7"><div class="empty">Nenhum giro encontrado com esses filtros.</div></td></tr>`;
+  $('#leadRows').innerHTML = LEADS.slice(0, 1000).map(p => `<tr><td class="mut">${fmtDT(p.date)}</td><td>${esc(p.loja)}</td><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td>${esc(fmtCpf(p.cpf))}</td><td>${esc(p.cidade)}</td><td><span class="pill-s">${esc(p.prize)}</span></td><td style="font-weight:800;letter-spacing:.06em">${esc(p.code)}</td><td>${p.optin ? 'Sim' : 'Não'}</td></tr>`).join('')
+    + (LEADS.length > 1000 ? `<tr><td colspan="9" class="mut">Mostrando 1.000 de ${LEADS.length}. A planilha baixada tem todos.</td></tr>` : '')
+    || `<tr><td colspan="9"><div class="empty">Nenhum giro encontrado com esses filtros.</div></td></tr>`;
 }
 $('#fGo').addEventListener('click', loadLeads);
 function csv() {
   const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  return ['Data;Loja;Campanha;Nome;WhatsApp;Prêmio;Código;Aceita ofertas', ...LEADS.map(p => [new Date(p.date).toLocaleString('pt-BR'), p.loja, p.campanha, p.name, p.phone, p.prize, p.code, p.optin ? 'Sim' : 'Não'].map(q).join(';'))].join('\n');
+  return ['Data;Loja;Campanha;Nome;WhatsApp;CPF;Cidade;Prêmio;Código;Aceita ofertas', ...LEADS.map(p => [new Date(p.date).toLocaleString('pt-BR'), p.loja, p.campanha, p.name, p.phone, fmtCpf(p.cpf), p.cidade, p.prize, p.code, p.optin ? 'Sim' : 'Não'].map(q).join(';'))].join('\n');
 }
 $('#dlCsv').addEventListener('click', () => {
   if (!LEADS.length) return toast('Nenhum lead para exportar. Clique em Buscar.');

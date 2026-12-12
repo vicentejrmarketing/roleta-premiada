@@ -36,6 +36,7 @@ function applyRemote(cfg) {
   if (!cfg || !Array.isArray(cfg.prizes)) return false;
   const before = JSON.stringify([S.prizes, S.whatsapp, S.validity, S.limit]);
   S.prizes = cfg.prizes; S.whatsapp = cfg.whatsapp || ''; S.validity = cfg.validity || 7; S.limit = !!cfg.limit;
+  if (Array.isArray(cfg.campos) && cfg.campos.length) { S.campos = cfg.campos; applyCampos(); }
   save();
   return before !== JSON.stringify([S.prizes, S.whatsapp, S.validity, S.limit]);
 }
@@ -330,11 +331,36 @@ function maskPhone(el) {
 }
 phoneEl.removeAttribute('maxlength');
 phoneEl.addEventListener('input', () => maskPhone(phoneEl));
+/* campos pedidos para girar: a loja escolhe entre nome, telefone, CPF e cidade */
+const CAMPOS = { nome: '#f-name', telefone: '#f-phone', cpf: '#f-cpf', cidade: '#f-cidade' };
+const pede = c => (S.campos || ['nome', 'telefone']).includes(c);
+function applyCampos() {
+  const vis = Object.keys(CAMPOS).filter(pede);
+  Object.entries(CAMPOS).forEach(([c, sel]) => { const f = $(sel); if (!f) return; f.hidden = !pede(c); f.classList.remove('solo'); });
+  if (vis.length % 2 === 1) $(CAMPOS[vis[vis.length - 1]]).classList.add('solo');
+  const ow = $('#optinWrap'); if (ow) ow.hidden = !pede('telefone');
+}
+const cpfEl = $('#cpf');
+function maskCpf(el) {
+  const d = el.value.replace(/\D/g, '').slice(0, 11);
+  el.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+}
+function cpfOk(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  for (let t = 9; t < 11; t++) {
+    let s = 0; for (let i = 0; i < t; i++) s += +d[i] * (t + 1 - i);
+    if (((s * 10) % 11) % 10 !== +d[t]) return false;
+  }
+  return true;
+}
+cpfEl.addEventListener('input', () => maskCpf(cpfEl));
+applyCampos();
 function fieldErr(id, text) {
   const f = $(id); f.classList.remove('err'); void f.offsetWidth; f.classList.add('err');
   const m = $('#msg'); m.querySelector('span').textContent = text; m.classList.add('show');
 }
-['#name', '#phone'].forEach(s => $(s).addEventListener('input', () => { $(s).parentElement.classList.remove('err'); $('#msg').classList.remove('show'); }));
+['#name', '#phone', '#cpf', '#cidade'].forEach(s => $(s).addEventListener('input', () => { $(s).parentElement.classList.remove('err'); $('#msg').classList.remove('show'); }));
 
 function code() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
@@ -350,24 +376,29 @@ $('#form').addEventListener('submit', async e => {
   btn.classList.remove('press'); void btn.offsetWidth; btn.classList.add('press');
   const ring = btn.querySelector('.ring'); ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
   audio();
-  const name = $('#name').value.trim(), phone = phoneEl.value.replace(/\D/g, '');
-  if (name.length < 2) { fieldErr('#f-name', 'Preencha seu nome para girar a roleta.'); $('#name').focus(); return; }
-  if (phone.length < 10) { fieldErr('#f-phone', 'Preencha seu WhatsApp com DDD para girar a roleta.'); phoneEl.focus(); return; }
+  const name = pede('nome') ? $('#name').value.trim() : '', phone = pede('telefone') ? phoneEl.value.replace(/\D/g, '') : '';
+  const cpf = pede('cpf') ? cpfEl.value.trim() : '', cidade = pede('cidade') ? $('#cidade').value.trim() : '';
+  if (pede('nome') && name.length < 2) { fieldErr('#f-name', 'Preencha seu nome para girar a roleta.'); $('#name').focus(); return; }
+  if (pede('telefone') && phone.length < 10) { fieldErr('#f-phone', 'Preencha seu WhatsApp com DDD para girar a roleta.'); phoneEl.focus(); return; }
+  if (pede('cpf') && !cpfOk(cpf)) { fieldErr('#f-cpf', cpf ? 'Confira o CPF: o número não é válido.' : 'Preencha seu CPF para girar a roleta.'); cpfEl.focus(); return; }
+  if (pede('cidade') && cidade.length < 2) { fieldErr('#f-cidade', 'Preencha sua cidade para girar a roleta.'); $('#cidade').focus(); return; }
   if (S.limit && S.played) { showWin(S.played, true); return; }
   spinning = true; btn.disabled = true;
   const stop = msg => { spinning = false; btn.disabled = false; if (msg) toast(msg); };
   await Promise.race([syncConfig(true), new Promise(r => setTimeout(r, 1500))]);
   // o servidor confere se o WhatsApp já participou, sorteia o prêmio e registra
   let res = null;
-  try { res = await rpc('roleta_spin', { p_name: name, p_phone: phoneEl.value, p_optin: $('#optin').checked }); } catch (err) {}
+  try { res = await rpc('roleta_spin', { p_name: name || null, p_phone: pede('telefone') ? phoneEl.value : null, p_optin: pede('telefone') && $('#optin').checked, p_cpf: cpf || null, p_cidade: cidade || null }); } catch (err) {}
   if (!res) return stop('Sem conexão. Verifique a internet e tente novamente.');
   if (res.error === 'repetido') {
     stop();
-    const prev = { name: res.name || name, phone: phoneEl.value, prize: res.prize, code: res.code, date: res.date, repeat: true };
+    const prev = { name: res.name || name, phone: pede('telefone') ? phoneEl.value : '', prize: res.prize, code: res.code, date: res.date, repeat: true, por: res.por || 'telefone' };
     S.played = prev; save(); showWin(prev, true); return;
   }
   if (res.error === 'nome') { stop(); return fieldErr('#f-name', 'Preencha seu nome para girar a roleta.'); }
   if (res.error === 'telefone') { stop(); return fieldErr('#f-phone', 'Confira o WhatsApp: informe o DDD + número.'); }
+  if (res.error === 'cpf') { stop(); return fieldErr('#f-cpf', 'Confira o CPF: o número não é válido.'); }
+  if (res.error === 'cidade') { stop(); return fieldErr('#f-cidade', 'Preencha sua cidade para girar a roleta.'); }
   if (!res.ok) return stop('A roleta está em manutenção. Volte em instantes!');
   let list = active(), idx = list.findIndex(p => p.label === res.prize);
   if (idx < 0) { await syncConfig(true); list = active(); idx = list.findIndex(p => p.label === res.prize); }
@@ -379,7 +410,7 @@ $('#form').addEventListener('submit', async e => {
   await spinTo(idx, list.length);
   stage.classList.remove('spinning'); lights('win');
   highlight = idx; drawWheel(); winSound();
-  const rec = { name, phone: phoneEl.value, prize: res.prize, code: res.code, date: res.date || new Date().toISOString(), optin: $('#optin').checked };
+  const rec = { name, phone: pede('telefone') ? phoneEl.value : '', cpf, cidade, prize: res.prize, code: res.code, date: res.date || new Date().toISOString(), optin: $('#optin').checked };
   S.people.unshift(rec); S.played = rec; save();
   setTimeout(() => { showWin(rec, false); spinning = false; btn.disabled = false; }, 1100);
   setTimeout(() => lights('idle'), 4000);
@@ -389,7 +420,7 @@ $('#form').addEventListener('submit', async e => {
 function showWin(rec, again) {
   const first = (rec.name || '').split(' ')[0];
   $('#winTitle').textContent = again ? 'VOCÊ JÁ GIROU A ROLETA!' : 'PARABÉNS, VOCÊ GANHOU!';
-  $('#winSub').textContent = again ? (rec.repeat ? `${first ? first + ', este' : 'Este'} WhatsApp já participou da promoção. Cada número pode girar só uma vez. Seu prêmio continua garantido:` : `${first ? first + ', s' : 'S'}eu prêmio continua garantido:`) : (first ? `${first}, seu prêmio já está reservado.` : 'Seu prêmio já está reservado!');
+  $('#winSub').textContent = again ? (rec.repeat ? (rec.por === 'cpf' ? `${first ? first + ', este' : 'Este'} CPF já participou da promoção. Cada pessoa pode girar só uma vez. Seu prêmio continua garantido:` : `${first ? first + ', este' : 'Este'} WhatsApp já participou da promoção. Cada número pode girar só uma vez. Seu prêmio continua garantido:`) : `${first ? first + ', s' : 'S'}eu prêmio continua garantido:`) : (first ? `${first}, seu prêmio já está reservado.` : 'Seu prêmio já está reservado!');
   $('#winPrize').textContent = rec.prize;
   $('#winCode').textContent = rec.code;
   const until = new Date(new Date(rec.date).getTime() + S.validity * 864e5);
@@ -573,13 +604,13 @@ $('#savePrizes').addEventListener('click', async () => {
 });
 
 function renderPeople() {
-  const rows = S.people.map(p => `<tr><td data-l="Prêmio"><span class="pz">${esc(p.prize || '—')}</span></td><td data-l="Nome">${p.name ? esc(p.name) : '<span class="nm-empty">Não informado</span>'}</td><td data-l="WhatsApp">${p.phone ? esc(p.phone) : '<span class="nm-empty">Não informado</span>'}</td><td data-l="Código" style="font-weight:800;letter-spacing:.08em">${esc(p.code)}</td><td data-l="Data" style="color:var(--muted)">${new Date(p.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td></tr>`).join('');
+  const rows = S.people.map(p => `<tr><td data-l="Prêmio"><span class="pz">${esc(p.prize || '—')}</span></td><td data-l="Nome">${p.name ? esc(p.name) : '<span class="nm-empty">Não informado</span>'}${p.cpf ? `<div class="est-info">CPF ${esc(p.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'))}</div>` : ''}${p.cidade ? `<div class="est-info">${esc(p.cidade)}</div>` : ''}</td><td data-l="WhatsApp">${p.phone ? esc(p.phone) : '<span class="nm-empty">Não informado</span>'}</td><td data-l="Código" style="font-weight:800;letter-spacing:.08em">${esc(p.code)}</td><td data-l="Data" style="color:var(--muted)">${new Date(p.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td></tr>`).join('');
   $('#peopleRows').innerHTML = rows || `<tr><td colspan="5"><div class="empty">Nenhum participante ainda. Os giros aparecem aqui em tempo real.</div></td></tr>`;
 }
 $('#copyCsv').addEventListener('click', () => {
   if (!S.people.length) return toast('Nenhum participante para exportar.');
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
-  const csv = ['Prêmio;Nome;WhatsApp;Código;Data;Aceita ofertas;Campanha', ...S.people.map(p => [p.prize, p.name, p.phone, p.code, new Date(p.date).toLocaleString('pt-BR'), p.optin ? 'Sim' : 'Não', p.campanha || ''].map(q).join(';'))].join('\n');
+  const csv = ['Prêmio;Nome;WhatsApp;CPF;Cidade;Código;Data;Aceita ofertas;Campanha', ...S.people.map(p => [p.prize, p.name, p.phone, p.cpf || '', p.cidade || '', p.code, new Date(p.date).toLocaleString('pt-BR'), p.optin ? 'Sim' : 'Não', p.campanha || ''].map(q).join(';'))].join('\n');
   copy(csv, 'CSV copiado! Cole em uma planilha.');
 });
 let clearArm = 0;

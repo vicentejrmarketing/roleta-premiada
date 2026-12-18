@@ -13,7 +13,7 @@ const ERR = {
   premios: 'Cada lista precisa ter de 2 a 16 prêmios.', formato: 'Senha inválida: use de 4 a 20 caracteres (letras, números ou hífen). A senha mestra precisa de 6.',
   slug: 'Endereço inválido: use letras minúsculas, números e hífen (ex.: colombo-centro).', slug_usado: 'Já existe uma loja com esse endereço.',
   campos: 'Marque pelo menos Telefone ou CPF no que o cliente preenche para girar.', nome: 'Preencha o nome.', campanha: 'Esta loja ainda não tem campanha. Escolha uma campanha para ela primeiro.',
-  arquivo: 'Formato de arquivo não aceito.', tamanho: 'Arquivo grande demais.', loja: 'Loja não encontrada.'
+  arquivo: 'Formato de arquivo não aceito.', tamanho: 'Arquivo grande demais.', loja: 'Loja não encontrada.', confirma: 'O nome digitado não confere.'
 };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -117,7 +117,7 @@ function campOptions(sel) {
 }
 function openLoja(l) {
   editLoja = l || null;
-  $('#lojaTitle').textContent = l ? 'EDITAR LOJA' : 'NOVA LOJA';
+  $('#lojaTitle').textContent = l ? 'EDITAR LOJA' : 'NOVA LOJA'; $('#delLoja').hidden = !l;
   $('#lNome').value = l ? l.nome : ''; $('#lSlug').value = l ? l.slug : ''; $('#lWa').value = l ? l.whatsapp : '';
   $('#lCamp').innerHTML = campOptions(l ? l.campanha_id : (D.campanhas[0] && D.campanhas[0].id));
   $('#lPin').value = ''; $('#lPin').placeholder = l ? 'Deixe vazio para manter' : 'Senha inicial do gerente';
@@ -203,7 +203,7 @@ $('#lojaRows').addEventListener('click', e => {
 let editCamp = null;
 function openCamp(c) {
   editCamp = c || null;
-  $('#campTitle').textContent = c ? 'EDITAR CAMPANHA' : 'NOVA CAMPANHA';
+  $('#campTitle').textContent = c ? 'EDITAR CAMPANHA' : 'NOVA CAMPANHA'; $('#delCamp').hidden = !c;
   $('#cNome').value = c ? c.nome : ''; $('#cIni').value = c && c.inicio || ''; $('#cFim').value = c && c.fim || '';
   $('#cLim').value = c ? c.limite : 'rede'; $('#cVal').value = c ? c.validade : 7;
   open('#dlgCamp'); setTimeout(() => $('#cNome').focus(), 60);
@@ -264,16 +264,69 @@ async function loadLeads() {
     || `<tr><td colspan="9"><div class="empty">Nenhum giro encontrado com esses filtros.</div></td></tr>`;
 }
 $('#fGo').addEventListener('click', loadLeads);
-function csv() {
+function csv(rows) {
   const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  return ['Data;Loja;Campanha;Nome;WhatsApp;CPF;Cidade;Prêmio;Código;Aceita ofertas', ...LEADS.map(p => [new Date(p.date).toLocaleString('pt-BR'), p.loja, p.campanha, p.name, p.phone, fmtCpf(p.cpf), p.cidade, p.prize, p.code, p.optin ? 'Sim' : 'Não'].map(q).join(';'))].join('\n');
+  return ['Data;Loja;Campanha;Nome;WhatsApp;CPF;Cidade;Prêmio;Código;Aceita ofertas', ...(rows || LEADS).map(p => [new Date(p.date).toLocaleString('pt-BR'), p.loja, p.campanha, p.name, p.phone, fmtCpf(p.cpf), p.cidade, p.prize, p.code, p.optin ? 'Sim' : 'Não'].map(q).join(';'))].join('\n');
 }
 $('#dlCsv').addEventListener('click', () => {
   if (!LEADS.length) return toast('Nenhum lead para exportar. Clique em Buscar.');
-  const blob = new Blob(['﻿' + csv()], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'leads-roleta-' + new Date().toISOString().slice(0, 10) + '.csv';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  baixar(csv(), 'leads-roleta-' + new Date().toISOString().slice(0, 10) + '.csv');
 });
+function baixar(text, name) {
+  const blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- excluir loja / campanha ---------- */
+let delAlvo = null;
+function abrirExcluir(tipo, obj) {
+  delAlvo = { tipo, obj };
+  const nome = obj.nome;
+  if (tipo === 'loja') {
+    const n = obj.giros_total || 0;
+    $('#delTitle').textContent = 'EXCLUIR A LOJA ' + nome.toUpperCase();
+    $('#delText').innerHTML = `Isso apaga <b>para sempre</b> a roleta <b>${esc(nome)}</b>, os prêmios dela e <b>${n} lead${n === 1 ? '' : 's'}</b> (clientes que giraram nela). O endereço <b>${esc(location.host)}/${esc(obj.slug)}</b> para de funcionar no totem.<br><br>Se quiser só pausar a roleta, cancele e desligue <b>"Roleta ativa"</b> na edição da loja.`;
+    $('#delCsv').hidden = !n;
+  } else {
+    $('#delTitle').textContent = 'EXCLUIR A CAMPANHA ' + nome.toUpperCase();
+    $('#delText').innerHTML = `Isso apaga <b>para sempre</b> a campanha <b>${esc(nome)}</b> e os prêmios dela.` +
+      (obj.lojas ? (obj.lojas === 1 ? ` <b>1 loja</b> que roda esta campanha fica <b>sem campanha</b>, e a roleta dela mostra` : ` <b>${obj.lojas} lojas</b> que rodam esta campanha ficam <b>sem campanha</b>, e a roleta delas mostra`) + ` "Roleta em preparação" até você colocar outra campanha.` : '') +
+      `<br><br>Os leads continuam salvos, só sem o nome da campanha.`;
+    $('#delCsv').hidden = true;
+  }
+  $('#delLabel').textContent = 'Para confirmar, digite o nome: ' + nome;
+  $('#delInput').value = ''; $('#delGo').disabled = true;
+  open('#dlgDel'); setTimeout(() => $('#delInput').focus(), 60);
+}
+$('#delInput').addEventListener('input', () => {
+  $('#delGo').disabled = !delAlvo || $('#delInput').value.trim().toLowerCase() !== delAlvo.obj.nome.trim().toLowerCase();
+});
+$('#delCsv').addEventListener('click', async () => {
+  const l = delAlvo && delAlvo.obj; if (!l) return;
+  let r = null; try { r = await rpc('rede_m_leads', { p_pin: PIN, p_loja_id: l.id, p_campanha_id: null, p_desde: null, p_ate: null }); } catch (e) { return offline(); }
+  if (!r || !Array.isArray(r.rows)) return fail(r);
+  baixar(csv(r.rows), 'leads-' + l.slug + '-' + new Date().toISOString().slice(0, 10) + '.csv');
+  toast('Planilha baixada com ' + r.rows.length + ' leads.');
+});
+$('#formDel').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!delAlvo || $('#delGo').disabled) return;
+  const { tipo, obj } = delAlvo, b = $('#delGo'); b.disabled = true;
+  let r = null;
+  try {
+    r = tipo === 'loja'
+      ? await rpc('rede_m_delete_loja', { p_pin: PIN, p_loja_id: obj.id, p_confirma: $('#delInput').value })
+      : await rpc('rede_m_delete_campanha', { p_pin: PIN, p_campanha_id: obj.id, p_confirma: $('#delInput').value });
+  } catch (err) { b.disabled = false; return offline(); }
+  if (r && r.ok) {
+    close($('#dlgDel')); close($('#dlgLoja')); close($('#dlgCamp'));
+    toast(tipo === 'loja' ? `Loja ${obj.nome} excluída.` : `Campanha ${obj.nome} excluída.`);
+    LEADS = []; load();
+  } else { b.disabled = false; fail(r); }
+});
+$('#delLoja').addEventListener('click', () => { if (editLoja) abrirExcluir('loja', editLoja); });
+$('#delCamp').addEventListener('click', () => { if (editCamp) abrirExcluir('campanha', editCamp); });
 $('#copyCsv').addEventListener('click', () => {
   if (!LEADS.length) return toast('Nenhum lead para copiar. Clique em Buscar.');
   navigator.clipboard.writeText(csv()).then(() => toast('CSV copiado! Cole em uma planilha.'), () => toast('Não consegui copiar. Use "Baixar planilha".'));

@@ -41,6 +41,13 @@ td a:hover{text-decoration:underline}
 .campos-chk label{display:flex;gap:9px;align-items:center;padding:10px 14px;border:1px solid var(--line2);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
 .campos-chk label:has(input:checked){border-color:var(--y);color:#fff}
 .campos-chk input{accent-color:#FFD400;width:18px;height:18px}
+.btn-del{height:44px;padding:0 18px;border-radius:12px;border:1.5px solid rgba(255,110,110,.55);background:transparent;color:#ff8a8a;font:800 13px Montserrat,sans-serif;cursor:pointer}
+.btn-del:hover{background:rgba(255,90,90,.1)}
+.btn-del.solid{background:#e0413b;border-color:#e0413b;color:#fff}
+.btn-del.solid:hover{background:#c93430}
+.btn-del:disabled{opacity:.4;cursor:not-allowed}
+.btn-del[hidden]{display:none}
+#delText b{color:#fff}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
 .filters .fld{min-width:160px}
 .est-info{font-size:11px;color:var(--faint);margin-top:4px;white-space:nowrap}.est-info b{color:#ff7a7a}
@@ -176,7 +183,7 @@ td a:hover{text-decoration:underline}
       <div class="chk" style="margin-top:10px"><label class="sw"><input type="checkbox" id="lPropaganda" checked><span></span></label>Mostrar vídeo de propaganda (tela cheia, a cada 5 minutos)</div>
       <small>O mascote e o vídeo são enviados em Configurações e são os mesmos para todas as lojas; aqui você escolhe se esta loja mostra cada um.</small></div>
   </div>
-  <div class="foot"><button class="btn-o" type="button" data-close>Cancelar</button><button class="btn-y" type="submit">Salvar loja</button></div>
+  <div class="foot"><button class="btn-del" type="button" id="delLoja">Excluir loja</button><span style="flex:1"></span><button class="btn-o" type="button" data-close>Cancelar</button><button class="btn-y" type="submit">Salvar loja</button></div>
 </form></div>
 
 <!-- PRÊMIOS (loja ou campanha) -->
@@ -207,7 +214,7 @@ td a:hover{text-decoration:underline}
     <div class="fld"><label>Validade do prêmio (dias)</label><input class="in" type="number" id="cVal" min="1" max="90" value="7"></div>
   </div>
   <p style="text-align:left;margin:18px 0 0;font-size:12px;color:var(--faint)">Os prêmios padrão da campanha são editados no botão <b>Prêmios padrão</b> da lista de campanhas.</p>
-  <div class="foot"><button class="btn-o" type="button" data-close>Cancelar</button><button class="btn-y" type="submit">Salvar campanha</button></div>
+  <div class="foot"><button class="btn-del" type="button" id="delCamp">Excluir campanha</button><span style="flex:1"></span><button class="btn-o" type="button" data-close>Cancelar</button><button class="btn-y" type="submit">Salvar campanha</button></div>
 </form></div>
 
 <!-- APLICAR CAMPANHA -->
@@ -221,7 +228,17 @@ td a:hover{text-decoration:underline}
   <div class="foot"><button class="btn-o" type="button" data-close>Cancelar</button><button class="btn-y" type="button" id="aplSave">Aplicar</button></div>
 </div></div>
 
+<!-- EXCLUIR -->
+<div class="overlay" id="dlgDel"><form class="dialog wide" id="formDel" style="width:min(560px,100%)">
+  <button class="close" type="button" data-close aria-label="Fechar">×</button>
+  <h3 id="delTitle" style="color:#ff8a8a">EXCLUIR</h3>
+  <div id="delText" style="text-align:left;margin-top:10px;font-size:14px;line-height:1.55;color:var(--muted)"></div>
+  <button class="btn-o" type="button" id="delCsv" style="margin-top:14px">Baixar planilha de leads desta loja</button>
+  <div class="fld" style="margin-top:18px"><label id="delLabel">Para confirmar, digite o nome</label><input class="in" id="delInput" autocomplete="off" spellcheck="false"></div>
+  <div class="foot"><button class="btn-o" type="button" data-close>Cancelar</button><button class="btn-del solid" type="submit" id="delGo" disabled>Excluir para sempre</button></div>
+</form></div>
+
 <div class="toast" id="toast"></div>
-<script src="/admin.js?v=5"></script>
+<script src="/admin.js?v=6"></script>
 </body>
 </html>

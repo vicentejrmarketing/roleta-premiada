@@ -33,9 +33,9 @@
   // Aviso "toque para ligar o som" enquanto o navegador não libera o áudio
   const hint = document.createElement('button');
   hint.type = 'button';
-  hint.setAttribute('style', 'position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;border:0;background:#FFD400;color:#080808;font:900 13px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 6px rgba(255,212,0,.18),0 10px 30px rgba(0,0,0,.5);cursor:pointer;animation:edcPulse 1.6s ease-in-out infinite');
+  hint.setAttribute('style', 'position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;border:0;background:var(--y);color:#080808;font:900 13px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 6px rgba(var(--yr),.18),0 10px 30px rgba(0,0,0,.5);cursor:pointer;animation:edcPulse 1.6s ease-in-out infinite');
   hint.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Toque para ligar o som';
-  const kf = document.createElement('style'); kf.textContent = '@keyframes edcPulse{0%,100%{box-shadow:0 0 0 6px rgba(255,212,0,.18),0 10px 30px rgba(0,0,0,.5)}50%{box-shadow:0 0 0 14px rgba(255,212,0,.06),0 10px 30px rgba(0,0,0,.5)}}';
+  const kf = document.createElement('style'); kf.textContent = '@keyframes edcPulse{0%,100%{box-shadow:0 0 0 6px rgba(var(--yr),.18),0 10px 30px rgba(0,0,0,.5)}50%{box-shadow:0 0 0 14px rgba(var(--yr),.06),0 10px 30px rgba(0,0,0,.5)}}';
   document.head.appendChild(kf);
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(hint));
   if (document.body) document.body.appendChild(hint);

@@ -18,6 +18,61 @@
   }
 
   const of = window.fetch.bind(window);
+
+  /* ---------- marca da loja: cores, nome, logo e prefixo do código ---------- */
+  const API = 'https://ziuxfcxkpovnplrxofxz.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_D6Po0ZWEHrQSylbAhbQ85g_gaDyyvwX';
+  const MK = 'edc_marca_' + (slug || '_');
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (h, t, k) => '#' + hex(h).map((c, i) => Math.round(c + (t[i] - c) * k).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const W = [255, 255, 255], K = [0, 0, 0];
+  function paleta(cor) {
+    if (!/^#[0-9a-f]{6}$/i.test(cor || '') || cor.toUpperCase() === '#FFD400') return null; // amarelo original: usa o CSS padrão
+    const y2 = mix(cor, W, .2);
+    return { '--y': cor.toUpperCase(), '--y2': y2, '--y3': mix(cor, K, .09), '--y4': mix(cor, K, .05), '--yd': mix(cor, K, .28),
+             '--yr': hex(cor).join(','), '--yr2': hex(y2).join(',') };
+  }
+  let marcaAtual = null, logoV = null;
+  function aplicarMarca(mc, inicial) {
+    if (!mc || !mc.cor) return;
+    const chave = JSON.stringify([mc.cor, mc.nome, mc.prefixo, mc.logo]);
+    window.EDC_MARCA = mc;
+    if (chave === marcaAtual) return;
+    const mudouCor = !marcaAtual || JSON.parse(marcaAtual)[0] !== mc.cor;
+    marcaAtual = chave;
+    const root = document.documentElement.style, pal = paleta(mc.cor);
+    ['--y', '--y2', '--y3', '--y4', '--yd', '--yr', '--yr2'].forEach(v => pal ? root.setProperty(v, pal[v]) : root.removeProperty(v));
+    const nomes = () => document.querySelectorAll('[data-marca-nome]').forEach(el => { el.textContent = mc.nome; });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nomes); else nomes();
+    try { localStorage.setItem(MK, JSON.stringify(mc)); } catch (e) {}
+    logo(mc);
+    if (mudouCor && !inicial) window.dispatchEvent(new Event('edc-marca'));
+  }
+  function setLogo(src) {
+    const imgs = document.querySelectorAll('[data-marca-logo]'), txts = document.querySelectorAll('.logo-txt');
+    imgs.forEach(i => { if (src) i.src = src; i.hidden = !src; });
+    txts.forEach(t => { t.hidden = !!src; });
+    const ic = document.querySelector('link[rel="icon"]'), ap = document.querySelector('link[rel="apple-touch-icon"]');
+    if (ic) ic.href = src || 'logo-edc.jpg'; if (ap) ap.href = src || 'logo-edc.jpg';
+  }
+  async function logo(mc) {
+    const run = async () => {
+      if (!mc.logo) { logoV = null; return setLogo(mc.prefixo === 'EDC' ? 'logo-edc.jpg' : null); }
+      if (mc.logo === logoV) return;
+      let cache = null; try { cache = JSON.parse(localStorage.getItem(MK + '_logo') || 'null'); } catch (e) {}
+      if (cache && cache.v === mc.logo) { logoV = mc.logo; return setLogo(cache.src); }
+      try {
+        const r = await of(API + 'rede_get_marca_logo', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_loja: slug }) });
+        const a = await r.json();
+        if (a && a.b64) {
+          const src = 'data:' + a.mime + ';base64,' + a.b64; logoV = mc.logo; setLogo(src);
+          try { localStorage.setItem(MK + '_logo', JSON.stringify({ v: mc.logo, src })); } catch (e) {}
+        }
+      } catch (e) {}
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  }
+  // aplica já a última marca conhecida deste totem, antes de desenhar a roleta (evita piscar amarelo)
+  try { const salva = JSON.parse(localStorage.getItem(MK) || 'null'); if (salva) aplicarMarca(salva, true); } catch (e) {}
   const re = /(\/rest\/v1\/rpc\/)roleta2?_/;
   window.fetch = function (input, init) {
     let url = typeof input === 'string' ? input : input instanceof URL ? input.href : null;
@@ -44,6 +99,7 @@
   function status(cfg) {
     if (!cfg) return;
     const st = cfg.status || 'ok';
+    if (cfg.marca) aplicarMarca(cfg.marca);
     if (cfg.loja && cfg.loja.nome) {
       const tag = document.querySelector('.tag span');
       if (tag) tag.textContent = '★ Roleta premiada · ' + cfg.loja.nome;

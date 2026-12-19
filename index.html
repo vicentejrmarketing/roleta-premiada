@@ -35,20 +35,21 @@
 .admin.is-loja .only-master,.admin.no-edit .prize-edit{display:none!important}
 .admin.no-edit #prizeRows input{opacity:.75}
 .est-info{font-size:11px;color:var(--faint);margin-top:4px;white-space:nowrap}.est-info b{color:#ff7a7a}
-.cfg-item[hidden],.field[hidden],.check[hidden]{display:none}
+.cfg-item[hidden],.field[hidden],.check[hidden],.logo-img[hidden],.logo-txt[hidden]{display:none}
+.logo-txt{font-family:Anton,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em;text-transform:uppercase;color:var(--y)}
 .fields .field.solo{grid-column:1/-1}
 #optinWrap[hidden] ~ .btn-spin{margin-top:18px}
 .pin{letter-spacing:.25em;padding-left:.25em;font-size:24px}
 .app-bar{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:8px}
-.app-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,212,0,.45);background:rgba(8,8,8,.82);color:#FFD400;font:800 12px Montserrat,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .15s,background .2s}
+.app-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(var(--yr),.45);background:rgba(8,8,8,.82);color:var(--y);font:800 12px Montserrat,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .15s,background .2s}
 .app-btn:hover{background:#151515}.app-btn:active{transform:scale(.95)}
 .app-btn svg{width:16px;height:16px}
-.app-btn.y{background:#FFD400;color:#080808;border-color:#FFD400}
+.app-btn.y{background:var(--y);color:#080808;border-color:var(--y)}
 .app-btn[hidden]{display:none}
 .is-app body{padding-top:env(safe-area-inset-top)}
 .is-app,.is-app body{overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 .is-app input{-webkit-user-select:text;user-select:text}
-.logo-img{width:88px;height:88px;border-radius:50%;display:block;box-shadow:0 0 0 2px rgba(255,212,0,.25),0 0 26px rgba(255,212,0,.28)}
+.logo-img{width:88px;height:88px;border-radius:50%;display:block;box-shadow:0 0 0 2px rgba(var(--yr),.25),0 0 26px rgba(var(--yr),.28)}
 .logo-img.sm{width:52px;height:52px}
 @media (max-width:700px){.logo-img{width:66px;height:66px}}
 @media (max-width:700px){
@@ -70,8 +71,8 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
 /* ---------- centro da roleta: botão GIRAR A ROLETA ---------- */
 .rim{cursor:pointer}
 .hub{border:0;padding:0;cursor:pointer;font:inherit;z-index:3;
-  background:radial-gradient(circle at 50% 30%,#FFEA00,#FFD400 55%,#E9C200 100%);
-  box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--y),0 0 0 10px rgba(8,8,8,.9),0 10px 30px rgba(0,0,0,.8),0 0 40px rgba(255,212,0,.5);
+  background:radial-gradient(circle at 50% 30%,var(--y2),var(--y) 55%,var(--y3) 100%);
+  box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--y),0 0 0 10px rgba(8,8,8,.9),0 10px 30px rgba(0,0,0,.8),0 0 40px rgba(var(--yr),.5);
   animation:hubPulse 1.8s ease-in-out infinite;transition:transform .15s}
 .hub:hover{transform:translate(-50%,-50%) scale(1.05)}
 .hub:active{transform:translate(-50%,-50%) scale(.96)}
@@ -81,8 +82,8 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
 .hub-txt b{display:block;font-weight:400;font-size:calc(var(--S) * .044)}
 .stage.spinning .hub{animation:none;pointer-events:none;filter:brightness(.85)}
 .stage.spinning .rim{cursor:default}
-@keyframes hubPulse{0%,100%{box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--y),0 0 0 10px rgba(8,8,8,.9),0 10px 30px rgba(0,0,0,.8),0 0 30px rgba(255,212,0,.45)}
-  50%{box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--y2),0 0 0 22px rgba(255,234,0,0),0 10px 30px rgba(0,0,0,.8),0 0 70px rgba(255,234,0,.85)}}
+@keyframes hubPulse{0%,100%{box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--y),0 0 0 10px rgba(8,8,8,.9),0 10px 30px rgba(0,0,0,.8),0 0 30px rgba(var(--yr),.45)}
+  50%{box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--y2),0 0 0 22px rgba(var(--yr2),0),0 10px 30px rgba(0,0,0,.8),0 0 70px rgba(var(--yr2),.85)}}
 
 /* ---------- pop-up do cadastro ---------- */
 .form-wrap{position:relative;width:min(480px,100%);margin:auto;animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
@@ -142,10 +143,10 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
         <button class="hub" id="hubBtn" type="button" aria-label="Girar a roleta"><span class="hub-txt"><small>Girar</small><b>a roleta</b></span></button>
       </div>
       <div class="pointer" id="pointer"><svg viewBox="0 0 60 82">
-        <defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FFEA00"/><stop offset=".55" stop-color="#FFD400"/><stop offset="1" stop-color="#E9C200"/></linearGradient></defs>
+        <defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" style="stop-color:var(--y2)"/><stop offset=".55" style="stop-color:var(--y)"/><stop offset="1" style="stop-color:var(--y3)"/></linearGradient></defs>
         <path d="M30 79 L7 34 A24 24 0 1 1 53 34 Z" fill="url(#pg)" stroke="#080808" stroke-width="3.5" stroke-linejoin="round"/>
         <path d="M14 20 A18 18 0 0 1 30 9" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <circle cx="30" cy="28" r="9.5" fill="#080808"/><circle cx="30" cy="28" r="4.5" fill="#FFEA00"/>
+        <circle cx="30" cy="28" r="9.5" fill="#080808"/><circle cx="30" cy="28" r="4.5" style="fill:var(--y2)"/>
       </svg></div>
     </div>
     <div class="base"></div>
@@ -156,7 +157,7 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
 <div class="strip"><div class="strip-track" id="strip"></div></div>
 
 <footer>
-  <div>© Espaço do Celular — Promoção válida enquanto durarem os estoques. Prêmios não cumulativos e não convertíveis em dinheiro.<br>Apresente o código do prêmio em uma de nossas lojas dentro do prazo de validade.</div>
+  <div>© <span data-marca-nome>Espaço do Celular</span> — Promoção válida enquanto durarem os estoques. Prêmios não cumulativos e não convertíveis em dinheiro.<br>Apresente o código do prêmio em uma de nossas lojas dentro do prazo de validade.</div>
   <div><a id="openAdmin">Área do lojista</a></div>
 </footer>
 
@@ -172,8 +173,8 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
         <div class="field" id="f-cpf" hidden><label for="cpf">CPF</label><input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></div>
         <div class="field" id="f-cidade" hidden><label for="cidade">Cidade</label><input id="cidade" autocomplete="address-level2" placeholder="Sua cidade" maxlength="60"></div>
       </div>
-      <label class="check" id="optinWrap"><input type="checkbox" id="optin" checked> Quero receber ofertas exclusivas da Espaço do Celular pelo WhatsApp.</label>
-      <div class="msg" id="msg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFEA00" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span></span></div>
+      <label class="check" id="optinWrap"><input type="checkbox" id="optin" checked> Quero receber ofertas exclusivas da <span data-marca-nome>Espaço do Celular</span> pelo WhatsApp.</label>
+      <div class="msg" id="msg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke:var(--y2)" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span></span></div>
       <button class="btn-spin" id="spin" type="submit">
         <svg viewBox="0 0 24 24" fill="none" stroke="#080808" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
         <span>GIRAR ROLETA</span><i class="ring"></i>
@@ -195,11 +196,11 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
     <div class="prize-box"><small>Seu prêmio</small><strong id="winPrize">—</strong></div>
     <div class="code"><div><span>Código do prêmio</span><b id="winCode">—</b></div><button class="btn-sm" id="copyCode" type="button">Copiar</button></div>
     <div class="confirm-wa">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#FFD400" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" style="stroke:var(--y)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg>
       <span>Informe o código no <b>WhatsApp</b> para confirmar seu prêmio</span>
     </div>
     <p class="wa-num" id="waNum"></p>
-    <p class="fine" id="winFine">Válido por 7 dias. Apresente o código em uma loja Espaço do Celular.</p>
+    <p class="fine" id="winFine">Válido por 7 dias. Apresente o código em uma loja <span data-marca-nome>Espaço do Celular</span>.</p>
   </div>
   </div>
 </div>
@@ -221,7 +222,7 @@ h1 .outline{-webkit-text-stroke:3px var(--y)}
   <div class="hazard"></div>
   <div class="a-top"><div class="a-top-in">
     <div class="a-title">
-      <span class="logo"><img class="logo-img sm" src="logo-edc.jpg" alt="Espaço do Celular"></span>
+      <span class="logo"><img class="logo-img sm" data-marca-logo src="logo-edc.jpg" alt="Espaço do Celular"><b class="logo-txt" data-marca-nome hidden>Espaço do Celular</b></span>
       <span class="a-badge">Painel</span>
     </div>
     <div class="row-btns"><button class="btn-o" id="viewSite">Ver roleta</button><button class="btn-y" id="logout">Sair</button></div>

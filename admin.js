@@ -13,7 +13,7 @@ const ERR = {
   premios: 'Cada lista precisa ter de 2 a 16 prêmios.', formato: 'Senha inválida: use de 4 a 20 caracteres (letras, números ou hífen). A senha mestra precisa de 6.',
   slug: 'Endereço inválido: use letras minúsculas, números e hífen (ex.: colombo-centro).', slug_usado: 'Já existe uma loja com esse endereço.',
   campos: 'Marque pelo menos Telefone ou CPF no que o cliente preenche para girar.', nome: 'Preencha o nome.', campanha: 'Esta loja ainda não tem campanha. Escolha uma campanha para ela primeiro.',
-  arquivo: 'Formato de arquivo não aceito.', tamanho: 'Arquivo grande demais.', loja: 'Loja não encontrada.', confirma: 'O nome digitado não confere.'
+  arquivo: 'Formato de arquivo não aceito.', tamanho: 'Arquivo grande demais.', loja: 'Loja não encontrada.', confirma: 'O nome digitado não confere.', cor: 'Cor inválida: use o formato #RRGGBB (ex.: #FF6A00).', prefixo: 'Prefixo inválido: use de 2 a 5 letras ou números.', marca: 'Marca não encontrada.', marca_em_uso: 'Esta marca ainda tem lojas. Troque a marca dessas lojas antes de excluir.', ultima_marca: 'Precisa existir pelo menos uma marca.'
 };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,7 +84,7 @@ function render() {
     const low = l.premios.filter(p => p.active && !isEsg(p) && p.estoque !== null && p.estoque !== undefined && (+p.estoque - (+p.saidos || 0)) <= 3).length;
     const cn = campName(l.campanha_id);
     return `<tr>
-      <td><b>${esc(l.nome)}</b>${l.ativo ? '' : ' <span class="pill-s off">desativada</span>'}${l.edita_premios ? '<div class="mut">gerente edita prêmios</div>' : ''}${`<div class="mut">pede: ${(l.campos || ['nome', 'telefone']).map(c => ({ nome: 'nome', telefone: 'telefone', cpf: 'CPF', cidade: 'cidade' }[c])).join(', ')}</div>`}${[l.mostra_mascote === false ? 'sem mascote' : '', l.mostra_propaganda === false ? 'sem vídeo' : ''].filter(Boolean).map(t => `<div class="mut">${t}</div>`).join('')}</td>
+      <td>${marcaTag(l.marca_id)}<b>${esc(l.nome)}</b>${l.ativo ? '' : ' <span class="pill-s off">desativada</span>'}${l.edita_premios ? '<div class="mut">gerente edita prêmios</div>' : ''}${`<div class="mut">pede: ${(l.campos || ['nome', 'telefone']).map(c => ({ nome: 'nome', telefone: 'telefone', cpf: 'CPF', cidade: 'cidade' }[c])).join(', ')}</div>`}${[l.mostra_mascote === false ? 'sem mascote' : '', l.mostra_propaganda === false ? 'sem vídeo' : ''].filter(Boolean).map(t => `<div class="mut">${t}</div>`).join('')}</td>
       <td><a href="/${esc(l.slug)}" target="_blank" rel="noopener">${esc(location.host)}/${esc(l.slug)}</a></td>
       <td>${cn ? esc(cn) : '<span class="pill-s off">sem campanha</span>'}</td>
       <td>${l.giros_hoje}</td><td>${l.giros_campanha}</td>
@@ -102,8 +102,19 @@ function render() {
 
   const lOpt = '<option value="">Todas as lojas</option>' + L.map(l => `<option value="${l.id}">${esc(l.nome)}</option>`).join('');
   const cOpt = '<option value="">Todas as campanhas</option>' + D.campanhas.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
-  const fl = $('#fLoja').value, fc = $('#fCamp').value;
+  const fl = $('#fLoja').value, fc = $('#fCamp').value, fm = $('#fMarca').value;
   $('#fLoja').innerHTML = lOpt; $('#fLoja').value = fl; $('#fCamp').innerHTML = cOpt; $('#fCamp').value = fc;
+  $('#fMarca').innerHTML = '<option value="">Todas as marcas</option>' + (D.marcas || []).map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join(''); $('#fMarca').value = fm;
+
+  $('#marcaRows').innerHTML = (D.marcas || []).map(m => `<tr>
+      <td>${m.logo ? `<img class="m-thumb" src="${m.logo}" alt="">` : ''}<b>${esc(m.nome)}</b></td>
+      <td><span class="swatch-m" style="background:${esc(m.cor)}"></span>${esc(m.cor)}</td>
+      <td style="font-weight:800;letter-spacing:.06em">${esc(m.prefixo)}-XXXXXX</td><td>${m.lojas}</td>
+      <td><button class="btn-o" data-medit="${m.id}">Editar</button></td></tr>`).join('');
+}
+function marcaTag(id) {
+  const m = (D.marcas || []).find(x => x.id === id);
+  return m && (D.marcas || []).length > 1 ? `<span class="swatch-m" title="${esc(m.nome)}" style="background:${esc(m.cor)};width:12px;height:12px;border-radius:50%"></span>` : '';
 }
 
 /* ---------- lojas ---------- */
@@ -119,6 +130,7 @@ function openLoja(l) {
   editLoja = l || null;
   $('#lojaTitle').textContent = l ? 'EDITAR LOJA' : 'NOVA LOJA'; $('#delLoja').hidden = !l;
   $('#lNome').value = l ? l.nome : ''; $('#lSlug').value = l ? l.slug : ''; $('#lWa').value = l ? l.whatsapp : '';
+  $('#lMarca').innerHTML = (D.marcas || []).map(m => `<option value="${m.id}"${(l ? l.marca_id : (D.marcas[0] || {}).id) === m.id ? ' selected' : ''}>${esc(m.nome)}</option>`).join('');
   $('#lCamp').innerHTML = campOptions(l ? l.campanha_id : (D.campanhas[0] && D.campanhas[0].id));
   $('#lPin').value = ''; $('#lPin').placeholder = l ? 'Deixe vazio para manter' : 'Senha inicial do gerente';
   $('#lPinHint').textContent = l ? 'Preencha só se quiser trocar a senha do gerente.' : 'De 4 a 20 caracteres: letras, números ou hífen.';
@@ -133,7 +145,7 @@ $('#formLoja').addEventListener('submit', async e => {
   e.preventDefault();
   const b = $('#formLoja .btn-y'); b.disabled = true;
   const body = { id: editLoja ? editLoja.id : null, nome: $('#lNome').value.trim(), slug: $('#lSlug').value.replace(/-+$/, ''), whatsapp: $('#lWa').value,
-    campanha_id: $('#lCamp').value || null, pin: $('#lPin').value.trim().toUpperCase(), edita_premios: $('#lEdita').checked, ativo: $('#lAtivo').checked,
+    campanha_id: $('#lCamp').value || null, marca_id: +$('#lMarca').value || null, pin: $('#lPin').value.trim().toUpperCase(), edita_premios: $('#lEdita').checked, ativo: $('#lAtivo').checked,
     mostra_mascote: $('#lMascote').checked, mostra_propaganda: $('#lPropaganda').checked,
     campos: $$('[data-campo]').filter(i => i.checked).map(i => i.dataset.campo) };
   if (!body.campos.includes('telefone') && !body.campos.includes('cpf')) { b.disabled = false; return toast(ERR.campos); }
@@ -254,19 +266,19 @@ $('#aplSave').addEventListener('click', async () => {
 async function loadLeads() {
   $('#leadCount').textContent = 'Carregando...';
   let r = null;
-  try { r = await rpc('rede_m_leads', { p_pin: PIN, p_loja_id: +$('#fLoja').value || null, p_campanha_id: +$('#fCamp').value || null, p_desde: $('#fDe').value || null, p_ate: $('#fAte').value || null }); }
+  try { r = await rpc('rede_m_leads', { p_pin: PIN, p_loja_id: +$('#fLoja').value || null, p_campanha_id: +$('#fCamp').value || null, p_desde: $('#fDe').value || null, p_ate: $('#fAte').value || null, p_marca_id: +$('#fMarca').value || null }); }
   catch (e) { $('#leadCount').textContent = ''; return offline(); }
   if (!r || !Array.isArray(r.rows)) { $('#leadCount').textContent = ''; return fail(r); }
   LEADS = r.rows;
   $('#leadCount').textContent = LEADS.length + ' giro' + (LEADS.length === 1 ? '' : 's') + (LEADS.length >= 20000 ? ' (mostrando os 20.000 mais recentes; use os filtros)' : '');
-  $('#leadRows').innerHTML = LEADS.slice(0, 1000).map(p => `<tr><td class="mut">${fmtDT(p.date)}</td><td>${esc(p.loja)}</td><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td>${esc(fmtCpf(p.cpf))}</td><td>${esc(p.cidade)}</td><td><span class="pill-s">${esc(p.prize)}</span></td><td style="font-weight:800;letter-spacing:.06em">${esc(p.code)}</td><td>${p.optin ? 'Sim' : 'Não'}</td></tr>`).join('')
-    + (LEADS.length > 1000 ? `<tr><td colspan="9" class="mut">Mostrando 1.000 de ${LEADS.length}. A planilha baixada tem todos.</td></tr>` : '')
-    || `<tr><td colspan="9"><div class="empty">Nenhum giro encontrado com esses filtros.</div></td></tr>`;
+  $('#leadRows').innerHTML = LEADS.slice(0, 1000).map(p => `<tr><td class="mut">${fmtDT(p.date)}</td><td>${esc(p.loja)}</td><td>${esc(p.marca || '')}</td><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td>${esc(fmtCpf(p.cpf))}</td><td>${esc(p.cidade)}</td><td><span class="pill-s">${esc(p.prize)}</span></td><td style="font-weight:800;letter-spacing:.06em">${esc(p.code)}</td><td>${p.optin ? 'Sim' : 'Não'}</td></tr>`).join('')
+    + (LEADS.length > 1000 ? `<tr><td colspan="10" class="mut">Mostrando 1.000 de ${LEADS.length}. A planilha baixada tem todos.</td></tr>` : '')
+    || `<tr><td colspan="10"><div class="empty">Nenhum giro encontrado com esses filtros.</div></td></tr>`;
 }
 $('#fGo').addEventListener('click', loadLeads);
 function csv(rows) {
   const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  return ['Data;Loja;Campanha;Nome;WhatsApp;CPF;Cidade;Prêmio;Código;Aceita ofertas', ...(rows || LEADS).map(p => [new Date(p.date).toLocaleString('pt-BR'), p.loja, p.campanha, p.name, p.phone, fmtCpf(p.cpf), p.cidade, p.prize, p.code, p.optin ? 'Sim' : 'Não'].map(q).join(';'))].join('\n');
+  return ['Data;Loja;Marca;Campanha;Nome;WhatsApp;CPF;Cidade;Prêmio;Código;Aceita ofertas', ...(rows || LEADS).map(p => [new Date(p.date).toLocaleString('pt-BR'), p.loja, p.marca, p.campanha, p.name, p.phone, fmtCpf(p.cpf), p.cidade, p.prize, p.code, p.optin ? 'Sim' : 'Não'].map(q).join(';'))].join('\n');
 }
 $('#dlCsv').addEventListener('click', () => {
   if (!LEADS.length) return toast('Nenhum lead para exportar. Clique em Buscar.');
@@ -277,6 +289,51 @@ function baixar(text, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+/* ---------- marcas ---------- */
+let editMarca = null, logoNovo = null, logoRemover = false;
+function prevLogo(src) { $('#mLogoPrev').innerHTML = src ? `<img src="${src}" alt="">` : '<span>Sem logo</span>'; }
+function openMarca(m) {
+  editMarca = m || null; logoNovo = null; logoRemover = false;
+  $('#marcaTitle').textContent = m ? 'EDITAR MARCA' : 'NOVA MARCA'; $('#delMarca').hidden = !m;
+  $('#mNome').value = m ? m.nome : ''; $('#mCor').value = m ? m.cor : '#FF6A00'; $('#mCorPick').value = (m ? m.cor : '#FF6A00').toLowerCase();
+  $('#mPre').value = m ? m.prefixo : ''; prevLogo(m && m.logo);
+  open('#dlgMarca'); setTimeout(() => $('#mNome').focus(), 60);
+}
+$('#newMarca').addEventListener('click', () => openMarca(null));
+$('#marcaRows').addEventListener('click', e => { const b = e.target.closest('[data-medit]'); if (b) openMarca(D.marcas.find(m => m.id === +b.dataset.medit)); });
+$('#mCorPick').addEventListener('input', () => { $('#mCor').value = $('#mCorPick').value.toUpperCase(); });
+$('#mCor').addEventListener('input', () => { const v = $('#mCor').value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) $('#mCorPick').value = v.toLowerCase(); });
+$('#mPre').addEventListener('input', () => { $('#mPre').value = $('#mPre').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+$('#mLogoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return toast('Use uma imagem PNG, JPG ou WEBP.');
+  if (f.size > 500 * 1024) return toast('Logo grande demais (máximo 500 KB).');
+  const b64 = await toB64(f); logoNovo = { mime: f.type, b64 }; logoRemover = false; prevLogo('data:' + f.type + ';base64,' + b64);
+});
+$('#mLogoDel').addEventListener('click', () => { logoNovo = null; logoRemover = true; prevLogo(null); });
+$('#formMarca').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { id: editMarca ? editMarca.id : null, nome: $('#mNome').value.trim(), cor: $('#mCor').value.trim().toUpperCase(), prefixo: $('#mPre').value.trim() };
+  const b = $('#formMarca .btn-y'); b.disabled = true; let r = null;
+  try {
+    r = await rpc('rede_m_save_marca', { p_pin: PIN, p_m: body });
+    if (r && r.ok && (logoNovo || logoRemover)) {
+      const r2 = await rpc('rede_m_set_marca_logo', { p_pin: PIN, p_id: r.id || body.id, p_mime: logoNovo ? logoNovo.mime : null, p_b64: logoNovo ? logoNovo.b64 : null });
+      if (!r2 || !r2.ok) { b.disabled = false; return fail(r2); }
+    }
+  } catch (err) { b.disabled = false; return offline(); }
+  b.disabled = false;
+  if (r && r.ok) { close($('#dlgMarca')); toast(editMarca ? 'Marca atualizada. As roletas dessa marca mudam em até 30 segundos.' : 'Marca criada! Escolha ela no cadastro das lojas.'); load(); }
+  else fail(r);
+});
+$('#delMarca').addEventListener('click', async () => {
+  if (!editMarca) return;
+  if (editMarca.lojas) return toast(ERR.marca_em_uso);
+  if (!confirm('Excluir a marca ' + editMarca.nome + '?')) return;
+  let r = null; try { r = await rpc('rede_m_delete_marca', { p_pin: PIN, p_id: editMarca.id }); } catch (e) { return offline(); }
+  if (r && r.ok) { close($('#dlgMarca')); toast('Marca excluída.'); load(); } else fail(r);
+});
 
 /* ---------- excluir loja / campanha ---------- */
 let delAlvo = null;

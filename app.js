@@ -60,6 +60,8 @@ async function pushConfig(okMsg) {
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TC = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+window.addEventListener('edc-marca', () => { try { highlight = -1; drawWheel(); strip(); } catch (e) {} });
 const active = () => S.prizes.filter(p => p.active && !p.esgotado && p.label.trim());
 
 /* ---------- toast ---------- */
@@ -110,6 +112,7 @@ function drawWheel() {
   cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const R = size / 2, seg = Math.PI * 2 / n;
+  const Y = TC('--y'), Y2 = TC('--y2'), Y4 = TC('--y4'), YA = a => 'rgba(' + TC('--yr') + ',' + a + ')';
   c.clearRect(0, 0, size, size);
   c.save(); c.translate(R, R);
 
@@ -117,17 +120,17 @@ function drawWheel() {
     const mid = -Math.PI / 2 + i * seg, a0 = mid - seg / 2, a1 = mid + seg / 2;
     const yellow = i % 2 === 0;
     const g = c.createRadialGradient(0, 0, R * 0.2, 0, 0, R);
-    if (yellow) { g.addColorStop(0, '#FFEA00'); g.addColorStop(0.7, '#FFD400'); g.addColorStop(1, '#F2C900'); }
+    if (yellow) { g.addColorStop(0, Y2); g.addColorStop(0.7, Y); g.addColorStop(1, Y4); }
     else { g.addColorStop(0, '#1f1f1f'); g.addColorStop(0.65, '#151515'); g.addColorStop(1, '#080808'); }
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a0, a1); c.closePath();
     c.fillStyle = g; c.fill();
     if (i === highlight) {
       c.save(); c.clip();
-      c.fillStyle = yellow ? 'rgba(255,255,255,.28)' : 'rgba(255,212,0,.16)'; c.fillRect(-R, -R, size, size);
+      c.fillStyle = yellow ? 'rgba(255,255,255,.28)' : YA(.16); c.fillRect(-R, -R, size, size);
       c.restore();
     }
     // separador
-    c.strokeStyle = yellow ? 'rgba(8,8,8,.55)' : 'rgba(255,212,0,.35)'; c.lineWidth = 1.5; c.stroke();
+    c.strokeStyle = yellow ? 'rgba(8,8,8,.55)' : YA(.35); c.lineWidth = 1.5; c.stroke();
   }
   // destaque do vencedor (contorno luminoso)
   if (n % 2 === 1 && n > 1) {
@@ -138,7 +141,7 @@ function drawWheel() {
   if (highlight >= 0 && highlight < n) {
     const mid = -Math.PI / 2 + highlight * seg;
     c.save(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R - 3, mid - seg / 2, mid + seg / 2); c.closePath();
-    c.shadowColor = '#FFEA00'; c.shadowBlur = 24; c.strokeStyle = '#FFEA00'; c.lineWidth = 5; c.stroke(); c.restore();
+    c.shadowColor = Y2; c.shadowBlur = 24; c.strokeStyle = Y2; c.lineWidth = 5; c.stroke(); c.restore();
   }
   // textos
   const hubR = R * 0.3;
@@ -151,8 +154,8 @@ function drawWheel() {
     const { lines, size: fs } = wrapText(c, p.label, maxW, base, Math.max(9, base * 0.62));
     c.font = `800 ${fs}px Montserrat, sans-serif`;
     c.textAlign = 'right'; c.textBaseline = 'middle';
-    c.fillStyle = yellow ? '#080808' : '#FFD400';
-    if (!yellow) { c.shadowColor = 'rgba(255,212,0,.35)'; c.shadowBlur = 8; }
+    c.fillStyle = yellow ? '#080808' : Y;
+    if (!yellow) { c.shadowColor = YA(.35); c.shadowBlur = 8; }
     const lh = fs * 1.12, y0 = -((lines.length - 1) * lh) / 2;
     lines.forEach((ln, k) => c.fillText(ln, R * 0.88, y0 + k * lh));
     c.restore();
@@ -161,11 +164,11 @@ function drawWheel() {
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + i * seg - seg / 2;
     c.beginPath(); c.arc(Math.cos(a) * (R - 9), Math.sin(a) * (R - 9), Math.max(3, R * 0.016), 0, Math.PI * 2);
-    c.fillStyle = '#FFEA00'; c.shadowColor = '#FFD400'; c.shadowBlur = 6; c.fill(); c.shadowBlur = 0;
+    c.fillStyle = Y2; c.shadowColor = Y; c.shadowBlur = 6; c.fill(); c.shadowBlur = 0;
     c.lineWidth = 1.5; c.strokeStyle = '#080808'; c.stroke();
   }
   // anel interno
-  c.beginPath(); c.arc(0, 0, hubR, 0, Math.PI * 2); c.lineWidth = 2; c.strokeStyle = 'rgba(255,212,0,.6)'; c.stroke();
+  c.beginPath(); c.arc(0, 0, hubR, 0, Math.PI * 2); c.lineWidth = 2; c.strokeStyle = YA(.6); c.stroke();
   c.beginPath(); c.arc(0, 0, R - 1.5, 0, Math.PI * 2); c.lineWidth = 3; c.strokeStyle = '#080808'; c.stroke();
   c.restore();
 
@@ -366,7 +369,7 @@ function code() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
   const r = crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(6)) : Array.from({ length: 6 }, () => Math.random() * 256);
   for (let i = 0; i < 6; i++) s += A[r[i] % A.length];
-  return 'EDC-' + s;
+  return ((window.EDC_MARCA && window.EDC_MARCA.prefixo) || 'EDC') + '-' + s;
 }
 
 $('#form').addEventListener('submit', async e => {
@@ -424,7 +427,7 @@ function showWin(rec, again) {
   $('#winPrize').textContent = rec.prize;
   $('#winCode').textContent = rec.code;
   const until = new Date(new Date(rec.date).getTime() + S.validity * 864e5);
-  $('#winFine').textContent = `Válido até ${until.toLocaleDateString('pt-BR')}. Apresente o código em uma loja Espaço do Celular.`;
+  $('#winFine').textContent = `Válido até ${until.toLocaleDateString('pt-BR')}. Apresente o código em uma loja ${(window.EDC_MARCA && window.EDC_MARCA.nome) || 'Espaço do Celular'}.`;
   const wa = String(S.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
   const waEl = $('#waNum');
   if (wa.length >= 10) { const m = wa.match(/^(\d{2})(\d{4,5})(\d{4})$/); waEl.textContent = 'WhatsApp da loja: ' + (m ? `(${m[1]}) ${m[2]}-${m[3]}` : wa); waEl.classList.add('show'); }
@@ -453,7 +456,7 @@ const cc = $('#confetti'), cx = cc.getContext('2d'); let parts = [], confRaf = n
 function confetti() {
   const W = cc.width = innerWidth * (devicePixelRatio > 1 ? 2 : 1), H = cc.height = innerHeight * (devicePixelRatio > 1 ? 2 : 1);
   const sc = W / innerWidth;
-  const cols = ['#FFD400', '#FFEA00', '#FFFFFF', '#FFD400', '#FFEA00'];
+  const cols = [TC('--y'), TC('--y2'), '#FFFFFF', TC('--y'), TC('--y2')];
   const burst = (x, y, n, spread) => {
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * spread, v = (7 + Math.random() * 11) * sc;
